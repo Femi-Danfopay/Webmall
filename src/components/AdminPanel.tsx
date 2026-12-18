@@ -19,12 +19,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import {
-  compressImageFile,
-  formatNaira,
-  isSupabaseProjectConfigured,
-  supabase,
-} from '../lib/supabase';
+import { compressImageFile, formatNaira, supabase } from '../lib/supabase';
 import {
   PRODUCT_CATEGORIES,
   type OrderStatus,
@@ -149,13 +144,6 @@ export function AdminPanel({
       return;
     }
 
-    if (!isSupabaseProjectConfigured) {
-      setAuthError(
-        'Set VITE_SUPABASE_URL to your project URL (https://<project-ref>.supabase.co) in your deployment environment variables so Supabase Auth can connect.'
-      );
-      return;
-    }
-
     setSigningIn(true);
     setAuthError('');
     try {
@@ -165,14 +153,7 @@ export function AdminPanel({
       });
 
       if (error) {
-        const msg = error.message || 'Invalid owner credentials.';
-        if (msg.toLowerCase().includes('failed to fetch')) {
-          setAuthError(
-            'Unable to reach Supabase Auth. Verify VITE_SUPABASE_URL (https://<project-ref>.supabase.co) and VITE_SUPABASE_ANON_KEY are set cleanly without extra spaces.'
-          );
-        } else {
-          setAuthError(msg);
-        }
+        setAuthError(error.message || 'Invalid owner credentials.');
         return;
       }
 
@@ -181,9 +162,7 @@ export function AdminPanel({
         setLoginPassword('');
       }
     } catch {
-      setAuthError(
-        'Could not reach Supabase Auth. Verify VITE_SUPABASE_URL points to your project URL.'
-      );
+      setAuthError('Unable to reach Supabase Auth. Please try again.');
     } finally {
       setSigningIn(false);
     }
