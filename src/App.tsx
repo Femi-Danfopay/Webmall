@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PackageSearch, ShieldCheck, Truck, Wallet } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
 import { CartDrawer } from './components/CartDrawer';
@@ -33,9 +33,11 @@ function getRouteFromLocation(): {
   if (typeof window === 'undefined') {
     return { route: 'store', productId: null };
   }
-  const path = window.location.pathname;
   const isAdmin =
-    path === PRIVATE_ADMIN_PATH || path.startsWith(`${PRIVATE_ADMIN_PATH}/`);
+    window.location.search.includes('hq=1') ||
+    window.location.pathname.includes('wm-hq') ||
+    window.location.hash.includes('wm-hq') ||
+    window.location.hash.includes('hq=1');
   const params = new URLSearchParams(window.location.search);
   const productId = isAdmin ? null : params.get('product');
   return {
@@ -81,14 +83,20 @@ export default function App() {
   } | null>(null);
 
   useEffect(() => {
-    const onPopState = () => {
+    const syncRoute = () => {
       const loc = getRouteFromLocation();
       setRoute(loc.route);
       setSelectedProductId(loc.productId);
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
   }, []);
+
+  const footerTapTimestampsRef = useRef<number[]>([]);
 
   const navigate = (to: 'store' | 'admin', productId: string | null = null) => {
     const targetUrl =
@@ -104,6 +112,20 @@ export default function App() {
     setRoute(to);
     setSelectedProductId(to === 'admin' ? null : productId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleFooterCopyrightTap = () => {
+    const now = Date.now();
+    const recentTaps = footerTapTimestampsRef.current.filter(
+      (ts) => now - ts <= 4000
+    );
+    recentTaps.push(now);
+    if (recentTaps.length >= 3) {
+      footerTapTimestampsRef.current = [];
+      navigate('admin', null);
+      return;
+    }
+    footerTapTimestampsRef.current = recentTaps;
   };
 
   useEffect(() => {
@@ -488,7 +510,10 @@ export default function App() {
 
       <footer className="border-t border-zinc-200 bg-[#18181B] text-zinc-400">
         <div className="mx-auto flex max-w-[1240px] flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-5 text-xs">
-          <p>
+          <p
+            onClick={handleFooterCopyrightTap}
+            className="touch-manipulation select-none"
+          >
             &copy; {new Date().getFullYear()} WebMall Appliances &amp; Electronics · Lagos, Nigeria
           </p>
           <div className="flex items-center gap-5">

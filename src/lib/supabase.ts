@@ -13,26 +13,32 @@ import type {
   StoreSettings,
 } from '../types/store';
 
-const DEFAULT_SUPABASE_URL = 'https://supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_kELKxwXA-O7yyGmvnoAL7g_0MjaOXhT';
-
 export const SUPABASE_URL =
-  import.meta.env.VITE_SUPABASE_URL?.trim() || DEFAULT_SUPABASE_URL;
+  (import.meta.env.VITE_SUPABASE_URL || 'https://supabase.co')
+    .trim()
+    .replace(/\/+$/, '') || 'https://supabase.co';
 export const SUPABASE_ANON_KEY =
-  import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || DEFAULT_SUPABASE_ANON_KEY;
+  (
+    import.meta.env.VITE_SUPABASE_ANON_KEY ||
+    'sb_publishable_kELKxwXA-O7yyGmvnoAL7g_0MjaOXhT'
+  ).trim() || 'sb_publishable_kELKxwXA-O7yyGmvnoAL7g_0MjaOXhT';
 
 function hasProjectSubdomain(url: string): boolean {
   try {
     const parsed = new URL(url);
-    return (
-      parsed.hostname !== 'supabase.co' &&
-      parsed.hostname.endsWith('.supabase.co') &&
-      parsed.hostname.split('.').length >= 3
-    );
+    if (parsed.hostname === 'supabase.co' || parsed.hostname === 'www.supabase.co') {
+      return false;
+    }
+    if (parsed.hostname.endsWith('.supabase.co')) {
+      return parsed.hostname.split('.').length >= 3;
+    }
+    return Boolean(parsed.hostname);
   } catch {
     return false;
   }
 }
+
+export const isSupabaseProjectConfigured = hasProjectSubdomain(SUPABASE_URL);
 
 export const supabase: SupabaseClient = createClient(
   SUPABASE_URL,
