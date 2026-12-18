@@ -1,0 +1,6 @@
+{
+  "name": "WebMall Appliances & Electronics",
+  "description": "Quality Nigerian home appliances at retail & bulk wholesale prices with Lagos same-day delivery, WhatsApp & Paystack checkout, and 30-second mobile store admin.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
