@@ -19,7 +19,12 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { compressImageFile, formatNaira, supabase } from '../lib/supabase';
+import {
+  compressImageFile,
+  formatNaira,
+  isMissingProjectSubdomain,
+  supabase,
+} from '../lib/supabase';
 import {
   PRODUCT_CATEGORIES,
   type OrderStatus,
@@ -153,7 +158,17 @@ export function AdminPanel({
       });
 
       if (error) {
-        setAuthError(error.message || 'Invalid owner credentials.');
+        const msg = error.message || 'Invalid owner credentials.';
+        if (
+          msg.toLowerCase().includes('failed to fetch') &&
+          isMissingProjectSubdomain
+        ) {
+          setAuthError(
+            'Cannot sign in against https://supabase.co (that is Supabase’s main website, not your project API). Add your full Project URL (https://<project-ref>.supabase.co) as VITE_SUPABASE_URL.'
+          );
+        } else {
+          setAuthError(msg);
+        }
         return;
       }
 
@@ -162,7 +177,11 @@ export function AdminPanel({
         setLoginPassword('');
       }
     } catch {
-      setAuthError('Unable to reach Supabase Auth. Please try again.');
+      setAuthError(
+        isMissingProjectSubdomain
+          ? 'Cannot sign in against https://supabase.co (that is Supabase’s main website, not your project API). Add your full Project URL (https://<project-ref>.supabase.co) as VITE_SUPABASE_URL.'
+          : 'Unable to reach Supabase Auth. Check your internet connection and project URL.'
+      );
     } finally {
       setSigningIn(false);
     }

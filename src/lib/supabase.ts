@@ -13,8 +13,28 @@ import type {
   StoreSettings,
 } from '../types/store';
 
-export const SUPABASE_URL = 'https://supabase.co';
-export const SUPABASE_ANON_KEY = 'sb_publishable_kELKxwXA-O7yyGmvnoAL7g_0MjaOXhT';
+const DEFAULT_SUPABASE_URL = 'https://kkbhxtcacnyckceqjgvx.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_kELKxwXA-O7yyGmvnoAL7g_0MjaOXhT';
+
+export const SUPABASE_URL = (
+  import.meta.env.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL
+)
+  .trim()
+  .replace(/\/rest\/v1\/?$/i, '')
+  .replace(/\/+$/, '');
+
+export const SUPABASE_ANON_KEY = (
+  import.meta.env.VITE_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY
+).trim();
+
+export const isMissingProjectSubdomain = (() => {
+  try {
+    const host = new URL(SUPABASE_URL).hostname;
+    return host === 'supabase.co' || host === 'www.supabase.co';
+  } catch {
+    return true;
+  }
+})();
 
 export const supabase: SupabaseClient = createClient(
   SUPABASE_URL,
@@ -131,7 +151,8 @@ function writeLocalReviews(reviews: ProductReview[]): void {
   }
 }
 
-const canAttemptRemote = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+const canAttemptRemote =
+  Boolean(SUPABASE_URL && SUPABASE_ANON_KEY) && !isMissingProjectSubdomain;
 
 export const storeService = {
   async fetchProducts(): Promise<Product[]> {
